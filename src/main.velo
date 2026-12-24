@@ -1,0 +1,206 @@
+// velocode-mcp: native MCP documentation server for the Velocode language.
+import "docs.velo"
+import "std:json" as json
+import "std:json"
+import "std:io" as io
+
+dfn esc(s: Str) -> Str:
+    var out = ""
+    var i = 0
+    while i < len(s):
+        var c = s[i]
+        if c == 34:
+            out = out + "\\\""
+        else:
+            if c == 92:
+                out = out + "\\\\"
+            else:
+                if c == 10:
+                    out = out + "\\n"
+                else:
+                    if c == 13:
+                        out = out + "\\r"
+                    else:
+                        if c == 9:
+                            out = out + "\\t"
+                        else:
+                            if c < 32:
+                                out = out + " "
+                            else:
+                                out = out + slice(s, i, i + 1)
+        i = i + 1
+    return out
+
+dfn lower_str(s: Str) -> Str:
+    var bytes: [Int] = make_array(0, 0)
+    var i = 0
+    while i < len(s):
+        var c = s[i]
+        if c >= 65 and c <= 90:
+            c = c + 32
+        push(bytes, c)
+        i = i + 1
+    return str_from_bytes(bytes)
+
+dfn find_sub(hay: Str, needle: Str) -> Int:
+    if len(needle) == 0:
+        return 0
+    var i = 0
+    while i + len(needle) <= len(hay):
+        if slice(hay, i, i + len(needle)) == needle:
+            return i
+        i = i + 1
+    return 0 - 1
+
+dfn doc_all() -> Str:
+    return doc_language() + "\n\n---\n\n" + doc_syntax() + "\n\n---\n\n" + doc_format() + "\n\n---\n\n" + doc_packages()
+
+dfn doc_for(topic: Str) -> Str:
+    if topic == "language":
+        return doc_language()
+    if topic == "syntax":
+        return doc_syntax()
+    if topic == "format":
+        return doc_format()
+    if topic == "packages":
+        return doc_packages()
+    if topic == "all" or topic == "":
+        return doc_all()
+    return ""
+
+dfn search_docs(query: Str) -> Str:
+    var q = lower_str(query)
+    if len(q) == 0:
+        return "Provide a non-empty query."
+    var text = doc_all()
+    var out = ""
+    var count = 0
+    var start = 0
+    var i = 0
+    while i <= len(text):
+        if i == len(text) or text[i] == 10:
+            var line = slice(text, start, i)
+            if find_sub(lower_str(line), q) >= 0:
+                if count > 0:
+                    out = out + "\n"
+                out = out + line
+                count = count + 1
+                if count >= 80:
+                    return out
+            start = i + 1
+        i = i + 1
+    if count == 0:
+        return "No documentation matches: " + query
+    return out
+
+dfn ok_result(idRaw: Str, result: Str) -> Unit:
+    io.stdout_write("{\"jsonrpc\":\"2.0\",\"id\":" + idRaw + ",\"result\":" + result + "}\n")
+    return
+
+dfn err_result(idRaw: Str, code: Int, msg: Str) -> Unit:
+    io.stdout_write("{\"jsonrpc\":\"2.0\",\"id\":" + idRaw + ",\"error\":{\"code\":" + str(code) + ",\"message\":\"" + esc(msg) + "\"}}\n")
+    return
+
+dfn text_result(text: Str) -> Str:
+    return "{\"content\":[{\"type\":\"text\",\"text\":\"" + esc(text) + "\"}]}"
+
+dfn tools_json() -> Str:
+    return "{\"tools\":[{\"name\":\"velocode_docs\",\"description\":\"Get Velocode documentation by topic\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"topic\":{\"type\":\"string\",\"enum\":[\"language\",\"syntax\",\"format\",\"packages\",\"all\"]}},\"required\":[\"topic\"]}},{\"name\":\"velocode_search\",\"description\":\"Search all Velocode documentation\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"}},\"required\":[\"query\"]}},{\"name\":\"velocode_list_tools\",\"description\":\"List available documentation tools\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}]}"
+    return "{}"
+
+dfn resources_json() -> Str:
+    return "{\"resources\":[{\"uri\":\"velocode://docs/language\",\"name\":\"Velocode Language Guide\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocode://docs/syntax\",\"name\":\"Velocode Syntax Reference\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocode://docs/format\",\"name\":\"Velocode Format and Style\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocode://docs/packages\",\"name\":\"Velocode Packages and Standard Library\",\"mimeType\":\"text/markdown\"}]}"
+
+dfn get_str(obj: Json, key: Str) -> Str:
+    var v = json.obj_get(obj, key)
+    if json.is_str(v):
+        return json.as_str(v)
+    return ""
+
+dfn handle(req: Json, idRaw: Str, hasId: Bool) -> Unit:
+    var method = ""
+    var mv = json.obj_get(req, "method")
+    if json.is_str(mv):
+        method = json.as_str(mv)
+    var params = json.obj_get(req, "params")
+    if method == "initialize":
+        if hasId:
+            var proto = get_str(params, "protocolVersion")
+            if len(proto) == 0:
+                proto = "2024-11-05"
+            var res = "{\"protocolVersion\":\"" + esc(proto) + "\",\"capabilities\":{\"tools\":{},\"resources\":{}},\"serverInfo\":{\"name\":\"velocode-mcp\",\"version\":\"0.1.0\"}}"
+            ok_result(idRaw, res)
+        return
+    if method == "notifications/initialized" or method == "initialized":
+        return
+    if method == "ping":
+        if hasId:
+            ok_result(idRaw, "{}")
+        return
+    if method == "tools/list":
+        if hasId:
+            ok_result(idRaw, tools_json())
+        return
+    if method == "resources/list":
+        if hasId:
+            ok_result(idRaw, resources_json())
+        return
+    if method == "resources/read":
+        if hasId:
+            var uri = get_str(params, "uri")
+            var topic = ""
+            if uri == "velocode://docs/language":
+                topic = "language"
+            if uri == "velocode://docs/syntax":
+                topic = "syntax"
+            if uri == "velocode://docs/format":
+                topic = "format"
+            if uri == "velocode://docs/packages":
+                topic = "packages"
+            if len(topic) == 0:
+                err_result(idRaw, -32602, "unknown resource: " + uri)
+            else:
+                var res = "{\"contents\":[{\"uri\":\"" + esc(uri) + "\",\"mimeType\":\"text/markdown\",\"text\":\"" + esc(doc_for(topic)) + "\"}]}"
+                ok_result(idRaw, res)
+        return
+    if method == "tools/call":
+        if hasId:
+            var name = get_str(params, "name")
+            var args = json.obj_get(params, "arguments")
+            if name == "velocode_docs":
+                var topic = get_str(args, "topic")
+                var text = doc_for(topic)
+                if len(text) == 0:
+                    err_result(idRaw, -32602, "unknown topic: " + topic)
+                else:
+                    ok_result(idRaw, text_result(text))
+            else:
+                if name == "velocode_search":
+                    var q = get_str(args, "query")
+                    ok_result(idRaw, text_result(search_docs(q)))
+                else:
+                    if name == "velocode_list_tools":
+                        ok_result(idRaw, text_result("Tools: velocode_docs(language|syntax|format|packages|all), velocode_search(query), velocode_list_tools"))
+                    else:
+                        err_result(idRaw, -32602, "unknown tool: " + name)
+        return
+    if hasId:
+        err_result(idRaw, -32601, "method not found: " + method)
+    return
+
+var running = 1
+while running == 1:
+    var line = io.read_line()
+    if len(line) == 0:
+        running = 0
+    else:
+        if len(line) > 0 and line[len(line) - 1] == 13:
+            line = slice(line, 0, len(line) - 1)
+        if len(line) > 0:
+            var req = json.parse(line)
+            var idv = json.obj_get(req, "id")
+            var hasId = not json.is_null(idv)
+            var idRaw = "null"
+            if hasId:
+                idRaw = json.stringify(idv)
+            handle(req, idRaw, hasId)

@@ -1,0 +1,495 @@
+// velocode-mcp documentation payloads (standalone; no external files).
+
+dfn doc_language() -> Str:
+    return """
+# Velocode Language Guide
+
+Velocode is a statically typed native systems language with indentation-based syntax,
+no semicolons, fast native compilation, automatic memory management, and optional
+manual memory control.
+
+## Types
+- Int: 64-bit signed integer
+- Float: 64-bit IEEE-754 floating point
+- Bool: true / false
+- Str: immutable UTF-8 string
+- Unit: empty value ()
+- Ptr: raw pointer for manual/FFI code
+- [T]: array of T
+- (A, B): tuple
+- dfn(Int) -> Str: function value type
+- struct / enum names
+
+Type conversion uses int(), float(), and str(). There is no implicit numeric conversion.
+
+## Declarations
+let x = 1        // immutable
+var y = 2        // mutable
+const LIMIT = 100
+let name: Str = "Ada"
+
+struct Point:
+    x: Int
+    y: Int
+
+enum Shape:
+    Circle(Int)
+    Square(Int)
+    Empty
+
+Structs are constructed positionally: Point(3, 4).
+
+## Functions and closures
+dfn add(a: Int, b: Int) -> Int:
+    return a + b
+
+dfn double(x: Int) -> Int = x * 2
+
+dfn apply(f: dfn(Int) -> Int, x: Int) -> Int:
+    return f(x)
+
+let timesTen = dfn(x: Int) -> Int = x * 10
+println(str(apply(timesTen, 4)))
+
+Functions are first-class values. Top-level function names can be passed directly as
+callbacks where Ptr is expected (for example GUI callbacks). Lambdas capture values by
+value from the surrounding scope.
+
+## Control flow
+if cond:
+    work()
+elif other:
+    fallback()
+else:
+    stop()
+
+while running:
+    step()
+
+for item in items:
+    println(item)
+
+for i in 0..<n:
+    println(str(i))
+
+match shape:
+    case Shape.Circle(r):
+        println(str(r))
+    case Shape.Square(w):
+        println(str(w))
+    case _:
+        println("other")
+
+Patterns support literals, integer ranges (1..9, 1..<9), strings, enum variants with
+payload bindings, and the wildcard _. break and continue work in loops.
+region: and cleanup action() define scoped cleanup.
+
+## Strings
+let a = "plain"
+let b = "escaped: \\n \\t \\\" \\\\ \\x41 \\u{263A}"
+let c = \"\"\"
+multi-line
+text
+\"\"\"
+let who = "world"
+println(f"hello {who}, {1 + 1}")
+println(len(a))
+println(a[0])          // byte value
+println(slice(a, 1, 3))
+println(a + " + " + b)
+
+std:str provides split, join, trim, case, replace, find, padding, and StrBuilder.
+std:utf8 provides decode_at, encode, byte_len_at, UTF-8 helpers.
+
+## Modules and packages
+import "util.velo"
+import "std:json" as json
+import "pkg:http" as h
+import "pkg:http/server" as srv
+
+Every .velo file is a module. Imports come before declarations. Use aliases for clean
+names such as json.stringify, h.get, srv.text. Declarations are public by default;
+a leading underscore makes a module-private helper.
+
+Package management:
+velocode add http
+velocode add github:owner/repo[@ref]
+velocode add local:../shared shared
+velocode install
+velocode lock
+velocode remove name
+
+Local packages are declared as paths in velo.toml and resolve through pkg: imports.
+Install validates local packages and shows progress for network downloads.
+
+## Memory
+Ordinary code does not manage memory. Velocode reclaims values automatically and
+safely with no collector pauses. For low-level work, opt in explicitly:
+
+[unlock-memory-partial]:
+    var p = @alloc(16)
+    @store_u64(p, 99)
+    cleanup @free(p)
+
+Manual access is scoped and should stay isolated. Libraries should expose safe helpers
+around allocation/pointers so application code does not need unlock blocks.
+
+## Concurrency
+std:task: cooperative tasks on one worker.
+- tk.spawn(worker, job): safe spawn; worker is a top-level dfn(Ptr) -> Unit,
+  job is a flat struct or scalar copied into the task arena. No @addr or unlock needed.
+- tk.task_join(handle), tk.task_yield(), tk.task_cancel(handle)
+- Raw tk.task_spawn(entry, arg, bytes) remains available.
+
+std:chan: blocking Int channels and select.
+std:thread: OS threads and atomics.
+std:sync: Mutex, WaitGroup, Once, RwLock.
+Tasks and OS threads are separate models; do not mix them in one program.
+
+## Tooling
+velocode new app
+velocode check src/main.velo [--json]
+velocode run src/main.velo
+velocode build src/main.velo -o app.exe
+velocode build src/main.velo -t linux_x64 -o app
+velocode build src/main.velo -t linux_arm64 -o app
+velocode build src/main.velo -t wasm32 -o app.wasm
+velocode fmt -w src/main.velo
+velocode doc src/main.velo -o API.md
+velocode lsp
+
+Windows x64, Linux x64, Linux ARM64, and WebAssembly targets are supported.
+
+## Standard library highlights
+std:str, std:json, std:fs, std:io, std:map, std:set, std:sort, std:math, std:regex,
+std:encoding, std:utf8, std:hash, std:net, std:time, std:task, std:chan, std:thread,
+std:sync, std:process, std:rand, std:path, std:os, std:sys, std:heap, std:deque,
+std:binary, std:test.
+"""
+
+dfn doc_syntax() -> Str:
+    return """
+# Velocode Syntax Reference
+
+## Source form
+- UTF-8 files ending in .velo
+- Indentation with spaces defines blocks; tabs in indentation are rejected
+- No braces, no semicolons; statements end at newline
+- Block header ends with colon (:)
+- Newlines inside () and [] are continuations
+- // line comments; block comments are not supported
+- Shebang on first line is allowed
+
+Example:
+dfn greet(name: Str) -> Unit:
+    println("hello " + name)
+
+greet("Ada")
+
+## Literals
+- Integer: 42, 1_000, 0xff, 0b1010, 0o77
+- Float: 3.14, 1e9, 2.5e-3
+- String: "text" or triple-quoted multi-line
+- F-string: f"hello {name}" with {{ and }} for literal braces
+- Bool: true, false
+- Unit: ()
+- Range: 0..9 (inclusive), 0..<10 (exclusive)
+- Escapes: \\n \\t \\r \\0 \\" \\\\ \\xNN \\u{263A}
+
+## Types
+Int, Float, Bool, Str, Unit, Ptr, [T], (A, B), dfn(T1, T2) -> R, struct/enum names.
+
+## Imports and declarations
+import "util.velo"
+import "std:json" as json
+import "pkg:http" as h
+
+let answer = 42
+var count = 0
+const LIMIT = 100
+pub dfn save() -> Unit:
+    return
+
+struct Point:
+    x: Int
+    y: Int
+
+enum Shape:
+    Circle(Int)
+    Square(Int)
+    Empty
+
+A leading underscore marks a module-private declaration. pub explicitly exports.
+
+## Statements
+let x = 1
+var y = 2
+y = y + x
+let (a, b) = pair
+
+if condition:
+    action()
+elif other:
+    fallback()
+else:
+    stop()
+
+while running:
+    step()
+
+for item in items:
+    println(item)
+
+for i in 0..<10:
+    println(str(i))
+
+match value:
+    case 0:
+        println("zero")
+    case 1..9:
+        println("small")
+    case _:
+        println("other")
+
+region:
+    cleanup release()
+
+discard compute()
+return value
+break
+continue
+
+Top-level statements form the entry script; a main function is not required.
+
+## Expressions and operators
+From loosest to tightest:
+1. or
+2. and
+3. .. and ..<
+4. == != < <= > >=
+5. |
+6. ^
+7. &
+8. << >>
+9. + -
+10. * / %
+11. unary - not ~
+12. call, index, field access
+
+Binary operators are left-associative.
+
+## Patterns
+Literals, integer ranges, strings, enum variants with optional payload binding,
+bindings, and wildcard _.
+
+## Functions
+dfn add(a: Int, b: Int) -> Int:
+    return a + b
+
+dfn double(x: Int) -> Int = x * 2
+
+Anonymous function / closure:
+let f = dfn(x: Int) -> Int = x * 2
+
+Top-level function values:
+let f = add
+println(str(f(2, 3)))
+
+## Directives
+#!/usr/bin/env velocode        first-line shebang
+[GUI-APP]                      Windows GUI subsystem on first lines
+[unlock-memory-partial]:       scoped manual-memory block
+[unlock-memory]                module manual-memory opt-in
+
+## Error diagnostics
+Path:line: error[VLEXXXX]: message.
+velocode check --json reports {"ok":..., "diags":[...]}.
+VLE1xxx lexical, VLE2xxx syntax, VLE3xxx names, VLE4xxx types, VLE6xxx project.
+"""
+
+dfn doc_format() -> Str:
+    return """
+# Velocode Format and Style Guide
+
+## Style defaults
+- Indent with 4 spaces; never tabs in indentation
+- One statement per line; no semicolons
+- Colon on block headers: if x:, struct S:, dfn f() -> Int:
+- One blank line between logical groups; two around top-level sections as useful
+- End files with a newline
+- Aim for about 100 columns; wrap inside brackets
+- Prefer let; use var only when reassigned
+- Imports first
+
+## Naming
+- Functions, variables, fields: snake_case (read_file, user_name)
+- Structs, enums, variants: PascalCase (Point, Shape.Circle)
+- Constants: UPPER_SNAKE (LIMIT, MAX_RETRIES)
+- Module-private helpers: leading underscore (_normalize)
+
+## Comments
+// line comments. A contiguous comment block above a declaration is documentation
+rendered by velocode doc and shown by the LSP on hover.
+
+## Formatter
+velocode fmt src/main.velo          # print to stdout
+velocode fmt -w src/main.velo       # rewrite in place
+velocode fmt --check src/main.velo  # exit 1 when unformatted
+
+The formatter normalizes indentation, operator spacing, comma spacing, and bracket
+alignment while preserving line breaks, blank lines, comments, and string contents.
+
+## Project file (velo.toml)
+[package]
+name = "app"
+version = "0.1.0"
+entry = "src/main.velo"   # optional; default is src/main.velo
+
+[dependencies]
+http = "github:ZFOURTYONE2716/velo-http"
+shared = "../shared"
+
+Dependency values may be registry aliases, github specs, or local paths.
+Commit velo.toml and velo.lock.
+
+## Typical commands
+velocode new app
+velocode check src/main.velo
+velocode run src/main.velo
+velocode build src/main.velo -o app.exe
+velocode add http
+velocode add local:../shared shared
+velocode install
+velocode lock
+velocode doc src/main.velo -o API.md
+velocode lsp
+velocode fmt -w src/main.velo
+
+Cross targets: windows_x64, linux_x64, linux_arm64, wasm32.
+"""
+
+dfn doc_packages() -> Str:
+    return """
+# Velocode Packages and Standard Library
+
+## Official packages
+Import packages with an alias for short, readable APIs.
+
+### pkg:http
+velocode add http
+import "pkg:http" as h
+import "pkg:http/server" as srv
+import "pkg:http/ws" as ws
+
+HTTP/1.1 client and server, HTTPS, WebSocket server, DNS, gzip bodies, forms,
+cookies, static files. Short API examples:
+h.headers_new(); h.header_add(hd, "X-Name", "value"); h.header_get(hd, "x-name")
+h.response_type(200, "text/plain", "ok")
+h.get(port_or_url, target); h.post(...)
+srv.new(port); srv.text(s, "GET", "/health", "ok"); srv.json(...); srv.run(s)
+ws.accept(request)
+
+Legacy http_* / srv_* names remain as aliases.
+
+### pkg:web
+velocode add web
+Routing with parameters, handler context, middleware, HTML templates, JSON/forms,
+signed cookies, static files, task-per-connection server.
+
+### pkg:crypto
+velocode add crypto
+AES, ChaCha20-Poly1305, SHA-256, HMAC, HKDF, X25519, Ed25519, P-256, DER/X.509,
+CA store helpers.
+
+### pkg:gui
+velocode add gui
+Native Win32 desktop UI in pure Velocode. Use alias and short API:
+import "pkg:gui" as gui
+
+Core:
+gui.window(title, width, height), gui.window_offscreen(w, h), gui.run(w)
+gui.theme(w, "dark" | "light" | "high-contrast")
+gui.density(w, "compact" | "comfortable")
+gui.accent(w, color)
+gui.style(w, style), gui.style_get(w)
+gui.anchor(w, id, ax, ay), gui.fill(w, id), gui.row/column/stack/box
+gui.panel, gui.panel_box, gui.put, gui.spacer, gui.grow
+
+Controls:
+gui.label, gui.button, gui.input, gui.textarea, gui.checkbox, gui.radio,
+gui.dropdown, gui.slider, gui.progress, gui.spinner, gui.list, gui.multilist,
+gui.tabs, gui.table, gui.color, gui.sidebar, gui.topbar, gui.bottombar.
+Use *_in to place controls inside a panel/box layout.
+
+Modern overlays:
+gui.dialog(w, title, msg), gui.dialog_open/result/close
+gui.toast(w, msg), gui.toast_ok, gui.toast_error, gui.toast_pos, gui.toast_top, gui.toast_at
+gui.menu(w, items), gui.menu_at, gui.menu_result, gui.menu_close
+
+Actions and callbacks:
+gui.cb_none()
+gui.state_new(initial), gui.state_get(p), gui.state_set(p, v), gui.state_add(p, delta)
+gui.name(w, id, "css-like-name"), gui.lookup(w, name)
+gui.bind(w, name, fn)                 // fn(w: Window, id: Int)
+gui.on_click(w, id, fn)               // fn(w: Window, id: Int)
+gui.toast_on(w, id, msg), gui.toast_on_ok, gui.toast_on_error
+gui.toast_when(w, name, msg), gui.toast_when_ok, gui.toast_when_error
+
+Color selectors:
+gui.color_in(w, layout, width, height, initial)
+gui.color_style(w, id, COLOR_SWATCH | COLOR_HUE | COLOR_RGB)
+gui.color_value(w, id), gui.color_set(w, id, color)
+
+Gradients:
+gui.bg_linear(w, id, a, b, dir)
+gui.bg_gradient(w, id, colors, dir)
+gui.bg_rainbow(w, id, dir)
+dir: 0 horizontal, 1 vertical, 2 diagonal.
+gradient_linear(a,b), gradient_rainbow(steps), col_hsv(h,s,v), col_lerp(a,b,pct)
+
+Modern components:
+gui.table(w, headers, rows, x, y, w, h)
+gui.sidebar(w, items, x, y, w, h, active)
+gui.topbar(w, title, x, y, w, h)
+gui.bottombar(w, text, x, y, w, h)
+gui.elevation(w, id, ELEV_PANEL|ELEV_POPUP|ELEV_MODAL|ELEV_DROPDOWN)
+gui.set_disabled(w, id, on), gui.set_error(w, id, on)
+
+Tokens: SPACE_XS..3XL, RADIUS_SMALL/MEDIUM/LARGE/PILL, MOTION_FAST/NORMAL/SLOW,
+theme colors success/warning/danger/info/shadow.
+
+### pkg:compress
+DEFLATE, gzip, zlib encode/decode in pure Velocode.
+
+### pkg:archive
+ZIP and TAR, CRC-32, pax/GNU long names, tar.gz.
+
+### pkg:image
+PNG decode/encode for 8-bit color types; built on compress.
+
+### pkg:regex-adv
+Backtracking regex with captures, lazy quantifiers, lookaround, named groups,
+backreferences.
+
+## Standard library modules
+- std:str: split, join, trim, case, replace, find, padding, StrBuilder
+- std:json: parse, stringify, obj_get, obj_keys, arr_at, as_str, as_int
+- std:fs / std:io: file helpers, stdin/stdout, raw descriptor IO
+- std:map / std:set: hash map/set for Str and Int
+- std:sort: stable sorting helpers
+- std:math: sqrt, floor, ceil, trunc, min/max/abs/mod, NaN helpers
+- std:regex: pattern matching and replacement
+- std:encoding / std:utf8: base64, hex, URL encoding, UTF-8 code points
+- std:hash: CRC-32, FNV-1a, SHA-256
+- std:net: TCP/UDP sockets, task-aware or reactor style
+- std:time: monotonic/wall clocks, sleep, UTC formatting
+- std:task: safe spawn(fn, arg), task_join, task_yield, task_cancel
+- std:chan: blocking Int channels and select
+- std:thread / std:sync: OS threads, atomics, Mutex, WaitGroup, Once, RwLock
+- std:process: child process with custom stdio
+- std:rand: deterministic xorshift and ChaCha20 secure random
+- std:path / std:os / std:sys: path, environment, platform helpers
+- std:heap / std:deque: priority queue and deque
+- std:binary: little-endian integers and LEB128
+- std:test: test assertions (assert_true, assert_eq_int)
+"""
