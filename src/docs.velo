@@ -373,108 +373,221 @@ dfn doc_packages() -> Str:
 # Velocode Packages and Standard Library
 
 ## Official packages
-Import packages with an alias for short, readable APIs.
+Add packages from registry, GitHub, or local path:
+velocode add http
+velocode add github:owner/repo[@ref]
+velocode add local:../package name
+velocode install
 
 ### pkg:http
 velocode add http
 import "pkg:http" as h
 import "pkg:http/server" as srv
 import "pkg:http/ws" as ws
+import "pkg:http/dns" as dns
+import "pkg:http/https" as https
 
-HTTP/1.1 client and server, HTTPS, WebSocket server, DNS, gzip bodies, forms,
-cookies, static files. Short API examples:
-h.headers_new(); h.header_add(hd, "X-Name", "value"); h.header_get(hd, "x-name")
-h.response_type(200, "text/plain", "ok")
-h.get(port_or_url, target); h.post(...)
-srv.new(port); srv.text(s, "GET", "/health", "ok"); srv.json(...); srv.run(s)
-ws.accept(request)
+Modules:
+- pkg:http: request/response codec, headers, URL helpers, chunked bodies, client/server primitives
+- pkg:http/server: route table, static files, keep-alive, graceful shutdown, worker pool
+- pkg:http/ws: server-side RFC 6455 WebSocket
+- pkg:http/dns: hosts file and UDP DNS resolver (RFC 1035)
+- pkg:http/https: TLS 1.3 client/server on pkg:crypto/tls
 
-Legacy http_* / srv_* names remain as aliases.
+HTTP API:
+h.headers_new(); h.header_add(hd, "X-Name", "v"); h.header_get(hd, "x-name")
+h.header_set; h.header_has; h.headers_len; h.header_name; h.header_value
+h.get(port, target); h.post(port, target, body); h.exchange(...); h.close(fd)
+h.read_request; h.read_request_lim; h.read_response
+h.response(status, body); h.response_type(status, ctype, body)
+h.request_text; h.response_text; h.body_read; h.dechunk; h.chunk_encode
+h.url_decode; h.path(target); h.query(target); h.query_get(target, name)
+h.limits_default
+
+Server API:
+srv.new(port); srv.text(s, "GET", "/health", "ok")
+srv.json(s, "POST", "/api", body); srv.static(s, "/static", dir)
+srv.file(s, "GET", "/f", path); srv.redirect; srv.run(s)
+srv.run_until(s, stop); srv.dispatch; srv.serve_conn; srv.log; srv.pool
+srv.stop_new; srv.stop_set; srv.stop_get
+
+WebSocket: ws.accept(request) returns a WebSocket handle supporting text/binary
+frames, ping/pong, close, and server-side RFC 6455.
+Legacy http_* / srv_* names remain compatible aliases.
 
 ### pkg:web
 velocode add web
-Routing with parameters, handler context, middleware, HTML templates, JSON/forms,
-signed cookies, static files, task-per-connection server.
+import "pkg:web"
+High-level framework with middleware, route params, templates, JSON/forms,
+signed cookies, static files, and concurrent server. Handler signature:
+dfn handler(ctx: Ptr, user: Ptr) -> Unit
+
+Routes:
+web_app(); web_user(app, ptr); web_serve(app, port); web_serve_until(app, port, stop)
+web_get/post/put/delete/patch(app, pattern, handler)
+web_any(app, pattern, handler); web_route(app, method, pattern, handler)
+web_route_text(app, method, pattern, body)
+web_route_json(app, method, pattern, body)
+web_file(app, method, pattern, path); web_static(app, prefix, dir)
+web_redirect_route(app, pattern, location); web_use(app, hook)
+Patterns: /users/:id captures a segment; /files/*path captures tail.
+
+Request helpers:
+web_req_method, web_req_target, web_req_path, web_req_query(ctx, name),
+web_req_query_all, web_req_param(ctx, name), web_req_header, web_req_has_header,
+web_req_body (gzip-decoded), web_req_cookie, web_req_signed_cookie,
+web_req_form, web_req_parts
+
+Response helpers:
+web_res_send(ctx, status, ctype, body); web_res_text; web_res_html; web_res_json
+web_res_json_error(ctx, status, message); web_res_status
+web_res_header; web_res_header_add; web_res_cookie
+web_res_signed_cookie(ctx, name, value, secret, attrs)
+web_res_redirect; web_res_redirect_status
+
+Templates and JSON: template placeholders and HTML escaping are in src/template.velo;
+JSON helpers use std:json. Sessions use HMAC-SHA256 signed cookies.
 
 ### pkg:crypto
 velocode add crypto
-AES, ChaCha20-Poly1305, SHA-256, HMAC, HKDF, X25519, Ed25519, P-256, DER/X.509,
-CA store helpers.
+import "pkg:crypto" as c
+import "pkg:crypto/aead" as aead
+import "pkg:crypto/curve25519" as cv
+import "pkg:crypto/ed25519" as ed
+import "pkg:crypto/p256" as ec
+import "pkg:crypto/rsa" as rsa
+import "pkg:crypto/pem" as pem
+import "pkg:crypto/x509" as x509
+import "pkg:crypto/ca_store" as store
+import "pkg:crypto/tls" as tls
+
+Core:
+c.sha256(data), c.sha256_raw(data), c.hmac_sha256(key, msg),
+c.hkdf(salt, ikm, info, length), hex helpers, constant-time compare.
+Modules: pkg:crypto/sha512 (sha512/sha384), chacha, poly1305, aes (AES-128 GCM),
+aead.aead_seal(key, nonce, aad, plaintext) / aead.aead_open(...),
+curve25519.x25519_base(priv), x25519(priv, peerPub),
+ed25519.ed25519_sign(seed, msg), ed25519_verify(...),
+p256.ecdsa_sign_p256(scalar, hash), ecdsa_verify_p256(...),
+rsa.rsa_priv_from_pkcs8(der), rsa_sign_pkcs1, rsa_sign_pss, rsa_verify...,
+pem.pem_decode(text, label), pem_encode,
+x509.x509_parse, x509.x509_verify, x509.x509_verify_chain,
+store.ca_roots(),
+tls.tls_client_handshake(fd, host), tls.tls_server_handshake(fd, cert).
+TLS 1.3 supports X25519, AES-128-GCM/ChaCha20-Poly1305, ALPN http/1.1.
 
 ### pkg:gui
 velocode add gui
-Native Win32 desktop UI in pure Velocode. Use alias and short API:
 import "pkg:gui" as gui
+import "pkg:gui"
 
-Core:
-gui.window(title, width, height), gui.window_offscreen(w, h), gui.run(w)
-gui.theme(w, "dark" | "light" | "high-contrast")
-gui.density(w, "compact" | "comfortable")
-gui.accent(w, color)
-gui.style(w, style), gui.style_get(w)
-gui.anchor(w, id, ax, ay), gui.fill(w, id), gui.row/column/stack/box
-gui.panel, gui.panel_box, gui.put, gui.spacer, gui.grow
+Native Windows desktop UI, pure Velocode. Use alias and short API.
+
+Window/layout:
+gui.window(title, w, h), gui.window_timed, gui.window_offscreen(w, h)
+gui.run(w), gui.run_timed(w, ms), gui.frame(w), gui.resize(w, cw, ch)
+gui.theme(w, "dark"|"light"|"high-contrast"); gui.density(w, "compact"|"comfortable")
+gui.accent(w, color); gui.style(w, style); gui.style_get(w)
+gui.anchor(w, id, ax, ay); gui.fill(w, id); gui.row/column/stack/box
+gui.panel; gui.panel_box; gui.put; gui.spacer; gui.grow
+Constants AN_FIXED/AN_STRETCH/AN_END; AL_START/CENTER/END/STRETCH;
+JS_START/CENTER/END/BETWEEN.
 
 Controls:
-gui.label, gui.button, gui.input, gui.textarea, gui.checkbox, gui.radio,
-gui.dropdown, gui.slider, gui.progress, gui.spinner, gui.list, gui.multilist,
-gui.tabs, gui.table, gui.color, gui.sidebar, gui.topbar, gui.bottombar.
-Use *_in to place controls inside a panel/box layout.
+gui.label; gui.label_int; gui.button; gui.input; gui.textarea; gui.checkbox;
+gui.radio; gui.dropdown; gui.slider; gui.progress; gui.progress_indeterminate;
+gui.progress_steps; gui.progress_milestones; gui.progress_time; gui.spinner;
+gui.list; gui.multilist; gui.tabs; gui.table; gui.color; gui.sidebar;
+gui.topbar; gui.bottombar; gui.tooltip
+Use *_in(win, layout, ...) to place controls in a panel/box layout.
+Reads/writes: gui.checked, gui.text, gui.sel, gui.slider_value, gui.progress_value,
+gui.sidebar_sel, gui.set_text, gui.set_checked, gui.slider_set, gui.progress_set.
 
-Modern overlays:
-gui.dialog(w, title, msg), gui.dialog_open/result/close
-gui.toast(w, msg), gui.toast_ok, gui.toast_error, gui.toast_pos, gui.toast_top, gui.toast_at
-gui.menu(w, items), gui.menu_at, gui.menu_result, gui.menu_close
+Overlays:
+gui.dialog(w, title, msg), gui.dialog_open, gui.dialog_result, gui.dialog_close
+gui.toast(w, msg), gui.toast_ok, gui.toast_error, gui.toast_pos, gui.toast_top,
+gui.toast_at(w, msg, x, y)
+Positions: TOAST_TOP_LEFT/CENTER/RIGHT, TOAST_BOTTOM_LEFT/CENTER/RIGHT, TOAST_CUSTOM
+gui.menu(w, items), gui.menu_at(w, items, x, y), gui.menu_result, gui.menu_close
 
-Actions and callbacks:
-gui.cb_none()
-gui.state_new(initial), gui.state_get(p), gui.state_set(p, v), gui.state_add(p, delta)
-gui.name(w, id, "css-like-name"), gui.lookup(w, name)
-gui.bind(w, name, fn)                 // fn(w: Window, id: Int)
-gui.on_click(w, id, fn)               // fn(w: Window, id: Int)
-gui.toast_on(w, id, msg), gui.toast_on_ok, gui.toast_on_error
-gui.toast_when(w, name, msg), gui.toast_when_ok, gui.toast_when_error
+Actions/callbacks:
+gui.cb_none(); gui.state_new(initial); gui.state_get(p); gui.state_set(p, v);
+gui.state_add(p, delta)
+gui.name(w, id, "css-id"); gui.lookup(w, name)
+gui.bind(w, name, fn)             // fn(w: Window, id: Int)
+gui.on_click(w, id, fn)
+gui.toast_on(w, id, msg); gui.toast_on_ok; gui.toast_on_error
+gui.toast_when(w, name, msg); gui.toast_when_ok; gui.toast_when_error
 
 Color selectors:
-gui.color_in(w, layout, width, height, initial)
+gui.color_in(w, layout, w, h, initial)
 gui.color_style(w, id, COLOR_SWATCH | COLOR_HUE | COLOR_RGB)
-gui.color_value(w, id), gui.color_set(w, id, color)
+gui.color_value(w, id); gui.color_set(w, id, color)
 
 Gradients:
-gui.bg_linear(w, id, a, b, dir)
-gui.bg_gradient(w, id, colors, dir)
-gui.bg_rainbow(w, id, dir)
-dir: 0 horizontal, 1 vertical, 2 diagonal.
+gui.bg_linear(w, id, a, b, dir); gui.bg_gradient(w, id, colors, dir);
+gui.bg_rainbow(w, id, dir); dir 0 horizontal, 1 vertical, 2 diagonal.
 gradient_linear(a,b), gradient_rainbow(steps), col_hsv(h,s,v), col_lerp(a,b,pct)
 
-Modern components:
+Modern chrome/components:
 gui.table(w, headers, rows, x, y, w, h)
 gui.sidebar(w, items, x, y, w, h, active)
 gui.topbar(w, title, x, y, w, h)
 gui.bottombar(w, text, x, y, w, h)
 gui.elevation(w, id, ELEV_PANEL|ELEV_POPUP|ELEV_MODAL|ELEV_DROPDOWN)
-gui.set_disabled(w, id, on), gui.set_error(w, id, on)
+gui.set_disabled(w, id, on); gui.set_error(w, id, on)
 
-Tokens: SPACE_XS..3XL, RADIUS_SMALL/MEDIUM/LARGE/PILL, MOTION_FAST/NORMAL/SLOW,
-theme colors success/warning/danger/info/shadow.
+Design tokens:
+SPACE_XS(4) SM(8) MD(12) LG(16) XL(24) 2XL(32) 3XL(48)
+RADIUS_SMALL(6) MEDIUM(10) LARGE(16) PILL(999)
+MOTION_FAST(120) NORMAL(220) SLOW(360)
+Style colors: bg, surface, surfaceHover, surfaceDown, text, muted, accent,
+accentHover, accentText, border, focus, success, warning, danger, info, shadow.
 
 ### pkg:compress
-DEFLATE, gzip, zlib encode/decode in pure Velocode.
+velocode add compress
+import "pkg:compress"
+DEFLATE/gzip/zlib in pure Velocode.
+gzip_encode(data); gzip_decode(data) -> Str; gzip_decode_or_err(data) -> [Str]
+Submodules: pkg:compress/deflate (deflate_encode, gzip_encode),
+pkg:compress/inflate (gzip_decode, gzip_decode_or_err, crc32).
 
 ### pkg:archive
-ZIP and TAR, CRC-32, pax/GNU long names, tar.gz.
+velocode add archive
+import "pkg:archive"
+Modules: pkg:archive (facade), pkg:archive/zip, pkg:archive/tar.
+
+ZIP:
+zip_new(); zip_add(b, name, data); zip_add_stored; zip_add_full(b,name,data,method,t,date)
+zip_add_dir; zip_bytes(b)
+zip_read(data) -> ZipArc; zip_find; zip_has; zip_data; zip_names; zip_count
+TAR:
+tar_new(); tar_add(b, name, data); tar_add_full(b,name,data,mode,mtime);
+tar_add_dir; tar_bytes(b); tar_read(data) -> TarArc;
+tar_find; tar_has; tar_data; tar_names; tar_count
+Helpers: archive_format(data) -> "zip"|"tar"|"";
+archive_is_zip; archive_is_tar; tar_gz_bytes; tar_gz_read
 
 ### pkg:image
-PNG decode/encode for 8-bit color types; built on compress.
+velocode add image
+import "pkg:image" as img
+png_decode(data) -> PngImg (fields ok, w, h, rgba, err)
+png_encode_rgba(w, h, rgba) -> Str
 
 ### pkg:regex-adv
-Backtracking regex with captures, lazy quantifiers, lookaround, named groups,
-backreferences.
+velocode add regex-adv
+import "pkg:regex-adv" as ra
+ra.adv_match(pat, s); ra.adv_match_at(pat, s, from)
+ra.adv_group_text(m, n); ra.adv_find_all(pat, s)
+ra.adv_replace(pat, s, repl) with group references
+ra.adv_compile(pat)
+Backtracking engine with captures, lazy quantifiers, lookaround, named groups,
+and backreferences.
 
-## Standard library modules
+## Standard library
 - std:str: split, join, trim, case, replace, find, padding, StrBuilder
 - std:json: parse, stringify, obj_get, obj_keys, arr_at, as_str, as_int
-- std:fs / std:io: file helpers, stdin/stdout, raw descriptor IO
+- std:fs / std:io: file helpers, stdin/stdout, raw fd IO
 - std:map / std:set: hash map/set for Str and Int
 - std:sort: stable sorting helpers
 - std:math: sqrt, floor, ceil, trunc, min/max/abs/mod, NaN helpers
@@ -483,7 +596,7 @@ backreferences.
 - std:hash: CRC-32, FNV-1a, SHA-256
 - std:net: TCP/UDP sockets, task-aware or reactor style
 - std:time: monotonic/wall clocks, sleep, UTC formatting
-- std:task: safe spawn(fn, arg), task_join, task_yield, task_cancel
+- std:task: task.spawn(fn, arg), task_join, task_yield, task_cancel
 - std:chan: blocking Int channels and select
 - std:thread / std:sync: OS threads, atomics, Mutex, WaitGroup, Once, RwLock
 - std:process: child process with custom stdio
