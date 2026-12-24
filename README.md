@@ -6,6 +6,7 @@ It gives AI clients complete, current Velocodex documentation without reading co
 - language guide
 - syntax reference
 - format/style/project guide
+- native libraries & bridge guide (Rust/Go/C FFI)
 - official packages and standard library overview
 - full-text documentation search
 
@@ -42,7 +43,7 @@ MCP client configuration example (stdio):
 ```
 
 Tools exposed:
-- `velocodex_docs` with argument `topic`: `language`, `syntax`, `format`, `packages`, `all`
+- `velocodex_docs` with argument `topic`: `language`, `syntax`, `format`, `bridge`, `packages`, `all`
 - `velocodex_search` with argument `query`
 - `velocodex_list_tools`
 
@@ -50,4 +51,5 @@ Resources exposed:
 - `velocodex://docs/language`
 - `velocodex://docs/syntax`
 - `velocodex://docs/format`
+- `velocodex://docs/bridge`
 - `velocodex://docs/packages`

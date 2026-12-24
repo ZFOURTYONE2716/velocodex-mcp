@@ -53,7 +53,7 @@ dfn find_sub(hay: Str, needle: Str) -> Int:
     return 0 - 1
 
 dfn doc_all() -> Str:
-    return doc_language() + "\n\n---\n\n" + doc_syntax() + "\n\n---\n\n" + doc_format() + "\n\n---\n\n" + doc_packages()
+    return doc_language() + "\n\n---\n\n" + doc_syntax() + "\n\n---\n\n" + doc_format() + "\n\n---\n\n" + doc_bridge() + "\n\n---\n\n" + doc_packages()
 
 dfn doc_for(topic: Str) -> Str:
     if topic == "language":
@@ -62,6 +62,8 @@ dfn doc_for(topic: Str) -> Str:
         return doc_syntax()
     if topic == "format":
         return doc_format()
+    if topic == "bridge":
+        return doc_bridge()
     if topic == "packages":
         return doc_packages()
     if topic == "all" or topic == "":
@@ -105,11 +107,11 @@ dfn text_result(text: Str) -> Str:
     return "{\"content\":[{\"type\":\"text\",\"text\":\"" + esc(text) + "\"}]}"
 
 dfn tools_json() -> Str:
-    return "{\"tools\":[{\"name\":\"velocodex_docs\",\"description\":\"Get Velocodex documentation by topic\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"topic\":{\"type\":\"string\",\"enum\":[\"language\",\"syntax\",\"format\",\"packages\",\"all\"]}},\"required\":[\"topic\"]}},{\"name\":\"velocodex_search\",\"description\":\"Search all Velocodex documentation\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"}},\"required\":[\"query\"]}},{\"name\":\"velocodex_list_tools\",\"description\":\"List available documentation tools\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}]}"
+    return "{\"tools\":[{\"name\":\"velocodex_docs\",\"description\":\"Get Velocodex documentation by topic\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"topic\":{\"type\":\"string\",\"enum\":[\"language\",\"syntax\",\"format\",\"bridge\",\"packages\",\"all\"]}},\"required\":[\"topic\"]}},{\"name\":\"velocodex_search\",\"description\":\"Search all Velocodex documentation\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"}},\"required\":[\"query\"]}},{\"name\":\"velocodex_list_tools\",\"description\":\"List available documentation tools\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}]}"
     return "{}"
 
 dfn resources_json() -> Str:
-    return "{\"resources\":[{\"uri\":\"velocodex://docs/language\",\"name\":\"Velocodex Language Guide\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocodex://docs/syntax\",\"name\":\"Velocodex Syntax Reference\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocodex://docs/format\",\"name\":\"Velocodex Format and Style\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocodex://docs/packages\",\"name\":\"Velocodex Packages and Standard Library\",\"mimeType\":\"text/markdown\"}]}"
+    return "{\"resources\":[{\"uri\":\"velocodex://docs/language\",\"name\":\"Velocodex Language Guide\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocodex://docs/syntax\",\"name\":\"Velocodex Syntax Reference\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocodex://docs/format\",\"name\":\"Velocodex Format and Style\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocodex://docs/bridge\",\"name\":\"Velocodex Native Libraries and Bridge\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocodex://docs/packages\",\"name\":\"Velocodex Packages and Standard Library\",\"mimeType\":\"text/markdown\"}]}"
 
 dfn get_str(obj: Json, key: Str) -> Str:
     var v = json.obj_get(obj, key)
@@ -155,6 +157,8 @@ dfn handle(req: Json, idRaw: Str, hasId: Bool) -> Unit:
                 topic = "syntax"
             if uri == "velocodex://docs/format":
                 topic = "format"
+            if uri == "velocodex://docs/bridge":
+                topic = "bridge"
             if uri == "velocodex://docs/packages":
                 topic = "packages"
             if len(topic) == 0:
@@ -180,7 +184,7 @@ dfn handle(req: Json, idRaw: Str, hasId: Bool) -> Unit:
                     ok_result(idRaw, text_result(search_docs(q)))
                 else:
                     if name == "velocodex_list_tools":
-                        ok_result(idRaw, text_result("Tools: velocodex_docs(language|syntax|format|packages|all), velocodex_search(query), velocodex_list_tools"))
+                        ok_result(idRaw, text_result("Tools: velocodex_docs(language|syntax|format|bridge|packages|all), velocodex_search(query), velocodex_list_tools"))
                     else:
                         err_result(idRaw, -32602, "unknown tool: " + name)
         return

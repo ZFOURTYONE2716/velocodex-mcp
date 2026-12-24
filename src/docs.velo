@@ -606,3 +606,79 @@ and backreferences.
 - std:binary: little-endian integers and LEB128
 - std:test: test assertions (assert_true, assert_eq_int)
 """
+
+dfn doc_bridge() -> Str:
+    return """
+# Velocodex Native Libraries and Bridge
+
+Velocodex can call native libraries through the C ABI using generated typed wrappers.
+Use this for Rust crates (cdylib), Go shared libraries, C/C++ libraries, and custom
+native code. You do not rewrite the library in Velocodex and you do not write manual
+loader or pointer code.
+
+Targets:
+- Windows x64: native library calls supported (.dll)
+- Linux x64: native library calls supported (.so)
+- Linux ARM64: bridge scaffold and manifest checks available; runtime native calls not yet supported
+
+## Quick start
+1. Create a bridge scaffold:
+   velocodex bridge init mathx
+2. Edit the native library and mathx.veloi manifest.
+3. Build the bridge, verify exports, and generate the wrapper:
+   velocodex bridge build mathx/mathx.veloi
+4. Import the generated wrapper in Velocodex:
+   import "mathx/mathx.velo"
+   let n = add(2, 3)
+   println(greet())
+5. Run normally:
+   velocodex run main.velo
+
+## Bridge commands
+- velocodex bridge init <name> [rust|go|c]      scaffold library + manifest
+- velocodex bridge build <manifest.veloi>       build library, generate wrapper, verify exports, write lock
+- velocodex bridge check <manifest.veloi> [--no-probe]  verify exports and lockfile
+- velocodex bridge sync <manifest.veloi> [-o <out.velo>] regenerate wrapper
+- velocodex bridge clean <manifest.veloi>       remove generated wrapper, library, lock
+
+## Manifest (.veloi)
+A versioned JSON contract:
+{
+  "schema": 1,
+  "abi": "velo-c-1",
+  "crate": "mathx",
+  "version": "0.1.0",
+  "library": {"windows": "mathx.dll", "linux": "libmathx.so"},
+  "functions": [
+    {"name": "add", "symbol": "mathx_add",
+     "params": [{"name": "a", "type": "Int"}, {"name": "b", "type": "Int"}],
+     "ret": "Int"},
+    {"name": "greet", "symbol": "mathx_greet", "params": [], "ret": "Str"}
+  ]
+}
+
+Rules:
+- Rust exports use #[no_mangle] and extern "C"; Go uses //export; C uses the C ABI.
+- Manifest symbol names must match the native library exactly.
+- Boundary types: Int, Float, Bool, Ptr, Str, handles, Unit.
+- Structs, callbacks, exceptions, and Rust generics do not cross by value; pass a handle or buffer.
+- schema and abi are required; current ABI tag is velo-c-1.
+- Library paths resolve relative to the manifest directory.
+
+## Strings, handles, errors
+- Output strings use a two-call buffer contract: call with null out to get required length,
+  then fill a caller-owned buffer. The generated wrapper returns a normal Velocodex Str.
+- Opaque handles are Ptr values with create and destroy symbols listed in the manifest.
+  Do not use a handle after destroy.
+- Fallible calls return Int status: 0 success, 1 domain error, 2 invalid argument,
+  3 recovered panic, 70 fatal error. In Rust use std::panic::catch_unwind to return 3.
+
+## Checks and lockfile
+velocodex bridge build writes <crate>.lock with the manifest hash, library hash, ABI, and version.
+velocodex bridge check verifies exported symbols directly from PE/ELF images and checks the lock.
+Use --no-probe when a function has side effects. Missing symbol error:
+error[VLE6002]: bridge symbol not found: mathx_greet
+
+Keep the C ABI narrow; ship the .dll or .so next to the executable. Commit the manifest,
+lockfile, and native source so another machine can reproduce the bridge build.
+"""
