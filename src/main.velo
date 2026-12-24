@@ -1,4 +1,4 @@
-// velocode-mcp: native MCP documentation server for the Velocode language.
+// velocodex-mcp: native MCP documentation server for the Velocodex language.
 import "docs.velo"
 import "std:json" as json
 import "std:json"
@@ -105,11 +105,11 @@ dfn text_result(text: Str) -> Str:
     return "{\"content\":[{\"type\":\"text\",\"text\":\"" + esc(text) + "\"}]}"
 
 dfn tools_json() -> Str:
-    return "{\"tools\":[{\"name\":\"velocode_docs\",\"description\":\"Get Velocode documentation by topic\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"topic\":{\"type\":\"string\",\"enum\":[\"language\",\"syntax\",\"format\",\"packages\",\"all\"]}},\"required\":[\"topic\"]}},{\"name\":\"velocode_search\",\"description\":\"Search all Velocode documentation\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"}},\"required\":[\"query\"]}},{\"name\":\"velocode_list_tools\",\"description\":\"List available documentation tools\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}]}"
+    return "{\"tools\":[{\"name\":\"velocodex_docs\",\"description\":\"Get Velocodex documentation by topic\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"topic\":{\"type\":\"string\",\"enum\":[\"language\",\"syntax\",\"format\",\"packages\",\"all\"]}},\"required\":[\"topic\"]}},{\"name\":\"velocodex_search\",\"description\":\"Search all Velocodex documentation\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"}},\"required\":[\"query\"]}},{\"name\":\"velocodex_list_tools\",\"description\":\"List available documentation tools\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}]}"
     return "{}"
 
 dfn resources_json() -> Str:
-    return "{\"resources\":[{\"uri\":\"velocode://docs/language\",\"name\":\"Velocode Language Guide\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocode://docs/syntax\",\"name\":\"Velocode Syntax Reference\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocode://docs/format\",\"name\":\"Velocode Format and Style\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocode://docs/packages\",\"name\":\"Velocode Packages and Standard Library\",\"mimeType\":\"text/markdown\"}]}"
+    return "{\"resources\":[{\"uri\":\"velocodex://docs/language\",\"name\":\"Velocodex Language Guide\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocodex://docs/syntax\",\"name\":\"Velocodex Syntax Reference\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocodex://docs/format\",\"name\":\"Velocodex Format and Style\",\"mimeType\":\"text/markdown\"},{\"uri\":\"velocodex://docs/packages\",\"name\":\"Velocodex Packages and Standard Library\",\"mimeType\":\"text/markdown\"}]}"
 
 dfn get_str(obj: Json, key: Str) -> Str:
     var v = json.obj_get(obj, key)
@@ -128,7 +128,7 @@ dfn handle(req: Json, idRaw: Str, hasId: Bool) -> Unit:
             var proto = get_str(params, "protocolVersion")
             if len(proto) == 0:
                 proto = "2024-11-05"
-            var res = "{\"protocolVersion\":\"" + esc(proto) + "\",\"capabilities\":{\"tools\":{},\"resources\":{}},\"serverInfo\":{\"name\":\"velocode-mcp\",\"version\":\"0.1.0\"}}"
+            var res = "{\"protocolVersion\":\"" + esc(proto) + "\",\"capabilities\":{\"tools\":{},\"resources\":{}},\"serverInfo\":{\"name\":\"velocodex-mcp\",\"version\":\"0.1.0\"}}"
             ok_result(idRaw, res)
         return
     if method == "notifications/initialized" or method == "initialized":
@@ -149,13 +149,13 @@ dfn handle(req: Json, idRaw: Str, hasId: Bool) -> Unit:
         if hasId:
             var uri = get_str(params, "uri")
             var topic = ""
-            if uri == "velocode://docs/language":
+            if uri == "velocodex://docs/language":
                 topic = "language"
-            if uri == "velocode://docs/syntax":
+            if uri == "velocodex://docs/syntax":
                 topic = "syntax"
-            if uri == "velocode://docs/format":
+            if uri == "velocodex://docs/format":
                 topic = "format"
-            if uri == "velocode://docs/packages":
+            if uri == "velocodex://docs/packages":
                 topic = "packages"
             if len(topic) == 0:
                 err_result(idRaw, -32602, "unknown resource: " + uri)
@@ -167,7 +167,7 @@ dfn handle(req: Json, idRaw: Str, hasId: Bool) -> Unit:
         if hasId:
             var name = get_str(params, "name")
             var args = json.obj_get(params, "arguments")
-            if name == "velocode_docs":
+            if name == "velocodex_docs":
                 var topic = get_str(args, "topic")
                 var text = doc_for(topic)
                 if len(text) == 0:
@@ -175,12 +175,12 @@ dfn handle(req: Json, idRaw: Str, hasId: Bool) -> Unit:
                 else:
                     ok_result(idRaw, text_result(text))
             else:
-                if name == "velocode_search":
+                if name == "velocodex_search":
                     var q = get_str(args, "query")
                     ok_result(idRaw, text_result(search_docs(q)))
                 else:
-                    if name == "velocode_list_tools":
-                        ok_result(idRaw, text_result("Tools: velocode_docs(language|syntax|format|packages|all), velocode_search(query), velocode_list_tools"))
+                    if name == "velocodex_list_tools":
+                        ok_result(idRaw, text_result("Tools: velocodex_docs(language|syntax|format|packages|all), velocodex_search(query), velocodex_list_tools"))
                     else:
                         err_result(idRaw, -32602, "unknown tool: " + name)
         return
