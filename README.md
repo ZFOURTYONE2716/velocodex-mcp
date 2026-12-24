@@ -9,6 +9,14 @@ It gives AI clients complete, current Velocode documentation without reading com
 - official packages and standard library overview
 - full-text documentation search
 
+## Prebuilt binaries
+
+Download the v0.1.0 binaries directly:
+
+- [Windows x64](https://github.com/ZFOURTYONE2716/velocode-mcp/releases/download/v0.1.0/velocode-mcp-windows-x64.exe)
+- [Linux x64](https://github.com/ZFOURTYONE2716/velocode-mcp/releases/download/v0.1.0/velocode-mcp-linux-x64)
+- [Linux ARM64](https://github.com/ZFOURTYONE2716/velocode-mcp/releases/download/v0.1.0/velocode-mcp-linux-arm64)
+- [All releases](https://github.com/ZFOURTYONE2716/velocode-mcp/releases/latest)
 ## Build
 
 ```powershell
