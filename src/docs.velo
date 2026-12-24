@@ -621,6 +621,17 @@ Targets:
 - Linux x64: native library calls supported (.so)
 - Linux ARM64: bridge scaffold and manifest checks available; runtime native calls not yet supported
 
+## std:bridge helpers
+Import with: import "std:bridge" as b
+- b.str_from_bytes(ptr, len) -> Str  copy native bytes into owned Str
+- b.take_str(ptr, len) -> Str       take a native byte view by copying it
+- b.str_borrow(s) -> (Ptr, Int)    borrow a Str for one call
+- b.cstr_borrow(s) -> Ptr          temporary NUL-terminated copy
+- b.free_cstr(ptr)                 free a cstr_borrow buffer
+- b.with_str(s, callback) -> Int   run callback(ptr, len) with borrowed view
+- b.with_cstr(s, callback) -> Int  run callback(ptr) with temporary C string, then free it
+Borrowed pointers are call-scoped; helpers copy at the boundary.
+
 ## Quick start
 1. Create a bridge scaffold:
    velocodex bridge init mathx
