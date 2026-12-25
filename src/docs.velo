@@ -160,6 +160,77 @@ velocodex lsp
 
 Windows x64, Linux x64, Linux ARM64, and WebAssembly targets are supported.
 
+
+### pkg:auth
+velocodex add auth
+import "pkg:auth" as auth
+Authentication helpers: JWT HS256, HMAC-SHA256, and base64url.
+
+### pkg:config
+velocodex add config
+import "pkg:config" as cfg
+Configuration loader for .env and simple TOML files with typed getters.
+
+### pkg:csv
+velocodex add csv
+import "pkg:csv" as csv
+CSV parser and writer, RFC 4180-friendly, in pure Velocodex.
+
+### pkg:id
+velocodex add id
+import "pkg:id" as id
+UUID v4/v7, ULID, random IDs, and short IDs.
+
+### pkg:kv
+velocodex add kv
+import "pkg:kv" as kv
+Embedded log-append key-value store (Bitcask-like), pure Velo plus kernel32 FFI.
+
+### pkg:log
+velocodex add log
+import "pkg:log" as log
+Structured logging with levels, JSON, colors, and rotating files.
+
+### pkg:markdown
+velocodex add markdown
+import "pkg:markdown" as md
+Pure Velo Markdown parser and HTML renderer: headings, lists, tables, code blocks, and inline formatting.
+
+### pkg:simd
+velocodex add simd
+import "pkg:simd" as simd
+SIMD-style vector helpers for Float and Int arrays.
+
+### pkg:sqlite
+velocodex add sqlite
+import "pkg:sqlite" as db
+SQLite bridge using sqlite3.dll on Windows x64.
+
+### pkg:svg
+velocodex add svg
+import "pkg:svg" as svg
+Pure Velo SVG composer and parser: elements, attributes, and text extraction.
+
+### pkg:terminal
+velocodex add terminal
+import "pkg:terminal" as term
+Rich-style terminal output: markup, wrapping, tables, panels, markdown, syntax highlighting, progress bars, and spinners.
+
+### pkg:tui
+velocodex add tui
+import "pkg:tui" as tui
+Full-screen terminal UI toolkit built on pkg:terminal.
+
+### pkg:watcher
+velocodex add watcher
+import "pkg:watcher" as watch
+File watcher and hot-reload notifications via kernel32 FFI.
+
+### pkg:velocodex-mcp
+velocodex add velocodex-mcp
+import "pkg:velocodex-mcp" as mcp
+MCP documentation server package exposing Velocodex language, syntax, format, bridge, and package docs over stdio.
+
 ## Standard library highlights
 std:str, std:json, std:fs, std:io, std:map, std:set, std:sort, std:math, std:regex,
 std:encoding, std:utf8, std:hash, std:net, std:time, std:task, std:chan, std:thread,
@@ -604,6 +675,7 @@ and backreferences.
 - std:path / std:os / std:sys: path, environment, platform helpers
 - std:heap / std:deque: priority queue and deque
 - std:binary: little-endian integers and LEB128
+- std:bridge: safe FFI string helpers for generated wrappers
 - std:test: test assertions (assert_true, assert_eq_int)
 """
 
