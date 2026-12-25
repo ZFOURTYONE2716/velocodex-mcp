@@ -231,11 +231,202 @@ velocodex add velocodex-mcp
 import "pkg:velocodex-mcp" as mcp
 MCP documentation server package exposing Velocodex language, syntax, format, bridge, and package docs over stdio.
 
-## Standard library highlights
-std:str, std:json, std:fs, std:io, std:map, std:set, std:sort, std:math, std:regex,
-std:encoding, std:utf8, std:hash, std:net, std:time, std:task, std:chan, std:thread,
-std:sync, std:process, std:rand, std:path, std:os, std:sys, std:heap, std:deque,
-std:binary, std:test.
+### Package API signatures
+
+pkg:auth:
+hmac_sha256(key, msg) -> Str; base64url_encode(data) -> Str; base64url_decode(s) -> Str
+jwt_sign(payload_json, secret) -> Str; jwt_payload(token) -> Str; jwt_verify(token, secret) -> Str
+
+pkg:config:
+new() -> Config; set(c, key, value) -> Unit; has(c, key) -> Bool; get(c, key, def) -> Str
+get_int(c, key, def) -> Int; get_float(c, key, def) -> Float; get_bool(c, key, def) -> Bool
+parse_dotenv(text) -> Config; parse_toml(text) -> Config; load_dotenv(path) -> Config; load_toml(path) -> Config
+keys(c) -> [Str]; size(c) -> Int; merge(base, over) -> Config; require(c, key) -> Str
+
+pkg:csv:
+parse(text) -> [[Str]]; parse_with(text, sep) -> [[Str]]; parse_delimiter(text, sep: Int) -> [[Str]]
+stringify(rows: [[Str]]) -> Str; stringify_with(rows, sep) -> Str; stringify_delimiter(rows, sep: Int) -> Str
+
+pkg:id:
+uuid_v4() -> Str; uuid_v7() -> Str; uuid_v7_at(ms: Int) -> Str
+ulid() -> Str; ulid_at(ms: Int) -> Str; random_hex(bytes: Int) -> Str; random_id(bytes: Int) -> Str
+short_id() -> Str; random_chars(n: Int) -> Str
+
+pkg:kv:
+open(path) -> Store; is_open(store) -> Bool; close(store) -> Unit; flush(store) -> Bool
+put(store, key, value) -> Bool; del(store, key) -> Bool
+get(store, key, def) -> Str; has(store, key) -> Bool; keys(store) -> [Str]
+Also get_int/has_int/del_int and get_bytes/put_bytes variants as exposed by the package.
+
+pkg:log:
+new(level) -> Logger; file_logger(path, level, max_bytes) -> Logger
+set_level(l, level) -> Unit; use_json(l, on: Bool) -> Unit; use_color(l, on: Bool) -> Unit
+use_file(l, path, max_bytes) -> Unit
+log(l, level: Int, msg) -> Unit; debug/info/warn/error(l, msg) -> Unit
+log_fields(l, level, msg, fields: [Str]) -> Unit; info_fields/warn_fields/error_fields(...) -> Unit
+
+pkg:markdown:
+render(src) -> Str; to_html(src) -> Str; escape_html(s) -> Str; inline_html(s) -> Str
+
+pkg:simd:
+add_f64/mul_f64(dst, a, b: Ptr, n: Int) -> Unit; dot_f64(a, b: Ptr, n) -> Float; sum_f64(a: Ptr, n) -> Float
+sse_add_f64/sse_mul_f64/sse_dot_f64/sse_sum_f64(...)
+fadd/fsub/fmul/fdiv/fscale/faxpy/fdot/fsum/fmean/fnorm/fmin_v/fmax_v/fclamp_v/ffill on [Float]
+f32x4_splat/add/mul/dot; iadd/isub/imul/iand/ior/ixor on [Int]
+
+pkg:sqlite:
+open(path) -> Db; is_open(db) -> Bool; close(db) -> Unit; close_err(db) -> Bool; error(db) -> Str
+exec(db, sql) -> Bool; query(db, sql) -> [[Str]]; query_one(db, sql) -> [Str]; version() -> Str
+
+pkg:svg:
+escape(s) -> Str; attrs_markup(attrs: [Str]) -> Str; element(tag, attrs, body) -> Str
+begin(width, height) -> Str; begin_box(width, height, view_box) -> Str; end() -> Str
+document(width, height, body) -> Str; document_box(width, height, view_box, body) -> Str
+rect(x,y,w,h,fill) -> Str; circle(cx,cy,r,fill) -> Str; line(x1,y1,x2,y2,stroke,width) -> Str
+path(d,fill,stroke) -> Str; polygon(points,fill,stroke) -> Str; polyline(points,fill,stroke) -> Str
+text(x,y,content,size,fill) -> Str; group(attrs,body) -> Str; title(content) -> Str
+
+pkg:terminal:
+enable_utf8() -> Unit; render_markup(text) -> Str; strip_markup(text) -> Str
+term_cp_count(s) -> Int; term_pad_right/left/center(s, w) -> Str; term_wrap_plain(text,width) -> [Str]
+term_split_lines(text) -> [Str]; term_wrap_rich(text,width) -> [Str]
+console_new(width) -> Console; console_auto(width) -> Console; console_color(c, on: Bool) -> Unit
+console_set_width(c, width) -> Unit; console_println/console_print(c, text) -> Unit
+console_rule/console_header(c, ...) -> Unit; panel(title, body, width) -> Str
+
+pkg:tui:
+app_new(width, height) -> App; app_enter/app_leave/app_quit(app) -> Unit; is_running(app) -> Bool
+clear_screen() -> Unit; draw_at(row, col, text) -> Unit; draw_block(row, col, block) -> Unit
+draw_rule(app, row, title) -> Unit; draw_status(app, text) -> Unit
+read_key(app, timeout_ms: Int) -> Str; screen_width() -> Int; screen_height() -> Int
+
+pkg:watcher:
+watch(path) -> Watcher; watch_recursive(path) -> Watcher; watch_filter(path, recursive: Bool, filter: Int) -> Watcher
+is_watching(w) -> Bool; changed(w, timeout_ms) -> Bool; next(w, timeout_ms) -> Bool; close(w) -> Unit
+
+pkg:velocodex-mcp:
+The MCP server package exposes tool/resource handlers over stdio; main API is the MCP protocol itself:
+initialize, tools/list, resources/list, resources/read, tools/call for
+velocodex_docs(topic), velocodex_search(query), and velocodex_list_tools.
+## Standard library (signatures)
+
+### std:fs
+read_text(path: Str) -> Str; write_text(path: Str, text: Str) -> Unit
+read_bytes(path: Str) -> [Int]; write_bytes(path: Str, data: [Int]) -> Unit
+exists(path: Str) -> Bool; remove(path: Str) -> Unit; rename(from: Str, to: Str) -> Bool
+open(path: Str, flags: Int) -> Int; close(fd: Int) -> Int
+read(fd: Int, buf: Ptr, n: Int) -> Int; write(fd: Int, buf: Ptr, n: Int) -> Int; entries(dir: Str) -> [Str]
+
+### std:io
+stdin_read(buf: Ptr, n: Int) -> Int; stdin_read_byte() -> Int
+stdout_write(s: Str) -> Int; write_byte(fd: Int, c: Int) -> Int
+read_line() -> Str; read_all() -> Str
+
+### std:map
+new() -> MapStrInt; get(m, key, def) -> Int; put(m, key, value) -> Unit; has(m, key) -> Bool; del(m, key) -> Unit; size(m) -> Int; keys(m) -> [Str]
+new_str() -> MapStrStr; get_str(m, key, def) -> Str; put_str(m, key, value) -> Unit; has_str(m, key) -> Bool; del_str(m, key) -> Unit; size_str(m) -> Int; keys_str(m) -> [Str]
+new_int() -> MapIntInt; get_int(m, key, def) -> Int; put_int(m, key, value) -> Unit; has_int(m, key) -> Bool; del_int(m, key) -> Unit; size_int(m) -> Int; keys_int(m) -> [Int]
+
+### std:set
+set_new() -> SetInt; set_add(s, v) -> Bool; set_has(s, v) -> Bool; set_del(s, v) -> Bool; set_size(s) -> Int; set_items(s) -> [Int]
+set_new_str() -> SetStr; set_add_str(s, v) -> Bool; set_has_str(s, v) -> Bool; set_del_str(s, v) -> Bool; set_size_str(s) -> Int; set_items_str(s) -> [Str]
+
+### std:sort
+ints(xs: [Int]) -> [Int]; strs(xs: [Str]) -> [Str]; by(xs: [Int], cmp: Ptr) -> [Int]
+
+### std:regex
+regex_match(pat: Str, s: Str) -> Bool; regex_find(pat: Str, s: Str) -> [Int]
+regex_find_all(pat: Str, s: Str) -> [Int]; regex_replace(pat: Str, s: Str, repl: Str) -> Str
+re_compile(pat: Str) -> ReProg
+
+### std:encoding
+base64_encode(s) -> Str; base64_decode(s) -> Str; hex_encode(s) -> Str; hex_decode(s) -> Str; url_encode(s) -> Str; url_decode(s) -> Str
+
+### std:hash
+crc32(s: Str) -> Int; fnv1a32(s: Str) -> Int; sha256_hex(s: Str) -> Str
+
+### std:net
+net_listen(port: Int) -> Int; net_accept(fd: Int) -> Int; net_accept_nb(fd: Int) -> Int
+net_connect(port: Int) -> Int; net_connect_start(srcIp: Int, port: Int) -> Int; net_connect_to(dstIp: Int, port: Int) -> Int
+ipv4(a, b, c, d: Int) -> Int; net_read(fd, buf, len) -> Int; net_read_nb(fd, buf, len) -> Int
+net_write_all(fd, buf, len) -> Int; net_write_nb(fd, buf, len) -> Int; net_close(fd) -> Int
+net_poll(fds: [Int], rev: [Int], timeoutMs: Int) -> Int
+net_setopt(fd, level, opt, value: Int) -> Int; net_nodelay(fd) -> Int; net_udp(dstIp, port) -> Int; net_raise_fd_limit() -> Bool
+
+### std:time
+now_ns() -> Int; now_ms() -> Int; elapsed_ns(start: Int) -> Int; elapsed_ms(start: Int) -> Int
+epoch_ns() -> Int; epoch_ms() -> Int; sleep_ms(ms: Int) -> Unit
+cycles() -> Int; cycles_hz() -> Int; cycles_to_ns(cycles: Int, hz: Int) -> Int
+format_utc(ms: Int) -> Str; now_utc() -> Str; weekday_utc(ms: Int) -> Str
+
+### std:chan
+chan_new(cap: Int) -> Ptr; chan_send(ch: Ptr, v: Int) -> Unit; chan_recv(ch: Ptr) -> Int
+chan_try_send(ch: Ptr, v: Int) -> Bool; chan_try_recv(ch: Ptr, out: Ptr) -> Bool
+chan_close(ch: Ptr) -> Unit; chan_is_closed(ch: Ptr) -> Bool
+chan_select2(a: Ptr, b: Ptr, out: Ptr) -> Int; chan_select3(a, b, c, out: Ptr) -> Int
+
+### std:thread
+thread_spawn(entry: Ptr, arg: Ptr) -> Ptr; thread_join(handle: Ptr) -> Unit; thread_pause() -> Unit
+mutex_new() -> Mutex; mutex_lock(m: Mutex) -> Unit; mutex_unlock(m: Mutex) -> Unit
+atomic_new(value: Int) -> Ptr; atomic_add(p: Ptr, delta: Int) -> Int; atomic_load(p: Ptr) -> Int; atomic_store(p: Ptr, value: Int) -> Unit
+
+### std:sync
+waitgroup_new() -> WaitGroup; waitgroup_add(w, delta: Int) -> Unit; waitgroup_done(w) -> Unit; waitgroup_wait(w) -> Unit
+once_new() -> Once; once_try(o) -> Bool; once_end(o) -> Unit; once_done(o) -> Bool
+rwlock_new() -> RwLock; rwlock_rlock(l) -> Unit; rwlock_runlock(l) -> Unit; rwlock_wlock(l) -> Unit; rwlock_wunlock(l) -> Unit
+
+### std:process
+run(cmd: Str) -> Int; run_max(cmd: Str, ms: Int) -> Int; exit_now(code: Int) -> Unit
+pipe_pair() -> [Int]; spawn(cmd: Str, in_fd: Int, out_fd: Int) -> Int; wait_proc(handle: Int) -> Int
+close_fd(fd: Int) -> Int; capture(cmd: Str) -> Str; feed(cmd: Str, input: Str) -> Str
+
+### std:rand
+rng_new(seed: Int) -> Rng; rng_next(r: Rng) -> Int; rng_below(r: Rng, n: Int) -> Int
+srand_new() -> SecureRng; srand_from(seed: Str) -> SecureRng; srand_bytes(r: SecureRng, n: Int) -> Str; srand_below(r: SecureRng, n: Int) -> Int; srand_seed_os() -> Str
+
+### std:path
+is_abs(p: Str) -> Bool; normalize(p: Str) -> Str; join(a: Str, b: Str) -> Str; base(p: Str) -> Str; dir(p: Str) -> Str; ext(p: Str) -> Str
+
+### std:os
+now_ms() -> Int; sleep_ms(ms: Int) -> Unit; platform() -> Str; getenv(name: Str) -> Str; getenv_or(name: Str, fallback: Str) -> Str; current_dir() -> Str; home_dir() -> Str
+
+### std:sys
+program_name() -> Str; fatal(msg: Str) -> Unit
+
+### std:heap
+heap_new() -> MinHeap; heap_size(h) -> Int; heap_push(h, v: Int) -> Unit; heap_peek(h) -> Int; heap_pop(h) -> Int
+
+### std:deque
+dq_new() -> DequeInt; dq_size(q) -> Int; dq_push_back(q, v: Int) -> Unit; dq_push_front(q, v: Int) -> Unit
+dq_front(q) -> Int; dq_back(q) -> Int; dq_pop_front(q) -> Int; dq_pop_back(q) -> Int; dq_at(q, i: Int) -> Int; dq_to_array(q) -> [Int]
+
+### std:binary
+put_u8/u16/u32/u64(bs: [Int], v: Int) -> Unit; get_u8/u16/u32/u64(bs: [Int], at: Int) -> Int
+put_u16_be/u32_be/u64_be(bs: [Int], v: Int) -> Unit; get_u16_be/u32_be/u64_be(bs: [Int], at: Int) -> Int
+zigzag(v: Int) -> Int; unzigzag(v: Int) -> Int; put_varint(bs: [Int], v: Int) -> Unit; get_varint(bs: [Int], at: Int) -> Int; varint_next(bs: [Int], at: Int) -> Int
+
+### std:bridge
+str_from_bytes(ptr: Ptr, len: Int) -> Str; take_str(ptr: Ptr, len: Int) -> Str
+str_borrow(s: Str) -> (Ptr, Int); cstr_borrow(s: Str) -> Ptr; free_cstr(p: Ptr) -> Unit
+with_str(s: Str, callback: dfn(Ptr, Int) -> Int) -> Int; with_cstr(s: Str, callback: dfn(Ptr) -> Int) -> Int
+
+### std:str
+trim(s) -> Str; upper(s) -> Str; lower(s) -> Str; split(s, sep) -> [Str]; join(parts, sep) -> Str
+contains(s, sub) -> Bool; starts_with(s, pre) -> Bool; ends_with(s, suf) -> Bool; replace(s, old, new) -> Str; find(s, sub) -> Int
+parse_int(s) -> Int; parse_float(s) -> Float; format_float(x: Float) -> Str; repeat(s, n) -> Str
+pad_left(s, w, fill) -> Str; pad_right(s, w, fill) -> Str; split_lines(s) -> [Str]
+sb_new() -> StrBuilder; sb_append(b, s) -> Unit; sb_append_byte(b, c) -> Unit; sb_len(b) -> Int; sb_str(b) -> Str
+
+### std:math
+sqrt/floor/ceil/trunc/fabs/copysign; abs/min/max/mod; nan()/inf(); is_nan/is_inf/is_finite/is_zero/signbit; fmin/fmax/round/fmod; clamp/fclamp; sign/sign_f; gcd/lcm/isqrt/is_pow2/pow_int/powi; hypot; deg_to_rad; rad_to_deg; pi()/tau()/e()/sqrt2()/ln2()/ln10(); max_int()/min_int(); exp/ln/log/log10/log2/sin/cos/tan/pow/atan/atan2/asin/acos/sinh/cosh/tanh/cbrt/expm1/log1p
+
+### std:task
+spawn(entry: Ptr, arg: Ptr) -> Ptr; task_spawn(entry: Ptr, arg: Ptr, bytes: Int) -> Ptr; task_join(handle: Ptr) -> Unit; task_yield() -> Unit; task_cancel(handle: Ptr) -> Bool
+
+### std:json, std:utf8, std:test
+std:json: parse(text), stringify(value), obj_get(obj,key), obj_keys, arr_at, as_str/as_int/as_bool
+std:utf8: is_valid, codepoints, decode_at, byte_len_at, decode_all, encode, slice_cp
+std:test: assert_true(cond, msg), assert_eq_int(a, b, msg)
 """
 
 dfn doc_syntax() -> Str:
