@@ -14,10 +14,10 @@ It gives AI clients complete, current Velocodex documentation without reading co
 
 Download the v0.1.3 binaries directly:
 
-- [Windows x64](https://github.com/ZFOURTYONE2716/velocodex-mcp/releases/download/v0.1.3/velocodex-mcp-windows-x64.exe)
-- [Linux x64](https://github.com/ZFOURTYONE2716/velocodex-mcp/releases/download/v0.1.3/velocodex-mcp-linux-x64)
-- [Linux ARM64](https://github.com/ZFOURTYONE2716/velocodex-mcp/releases/download/v0.1.3/velocodex-mcp-linux-arm64)
-- [All releases](https://github.com/ZFOURTYONE2716/velocodex-mcp/releases/latest)
+- [Windows x64](https://github.com/velocodex-dev/velocodex-mcp/releases/download/v0.1.3/velocodex-mcp-windows-x64.exe)
+- [Linux x64](https://github.com/velocodex-dev/velocodex-mcp/releases/download/v0.1.3/velocodex-mcp-linux-x64)
+- [Linux ARM64](https://github.com/velocodex-dev/velocodex-mcp/releases/download/v0.1.3/velocodex-mcp-linux-arm64)
+- [All releases](https://github.com/velocodex-dev/velocodex-mcp/releases/latest)
 ## Build
 
 ```powershell
