@@ -130,7 +130,7 @@ dfn handle(req: Json, idRaw: Str, hasId: Bool) -> Unit:
             var proto = get_str(params, "protocolVersion")
             if len(proto) == 0:
                 proto = "2024-11-05"
-            var res = "{\"protocolVersion\":\"" + esc(proto) + "\",\"capabilities\":{\"tools\":{},\"resources\":{}},\"serverInfo\":{\"name\":\"velocodex-mcp\",\"version\":\"0.1.1\"}}"
+            var res = "{\"protocolVersion\":\"" + esc(proto) + "\",\"capabilities\":{\"tools\":{},\"resources\":{}},\"serverInfo\":{\"name\":\"velocodex-mcp\",\"version\":\"0.1.2\"}}"
             ok_result(idRaw, res)
         return
     if method == "notifications/initialized" or method == "initialized":
