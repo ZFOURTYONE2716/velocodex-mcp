@@ -81,7 +81,9 @@ match shape:
         println("other")
 
 Patterns support literals, integer ranges (1..9, 1..<9), strings, enum variants with
-payload bindings, and the wildcard _. break and continue work in loops.
+payload bindings, plain binding patterns (`case name:` binds the subject), and the
+wildcard _. `match` can also be used as an expression whose case body is one
+expression and whose value becomes the expression result. break and continue work in loops.
 region: and cleanup action() define scoped cleanup.
 
 ## Strings
